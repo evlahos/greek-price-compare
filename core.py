@@ -26,7 +26,7 @@ from html import unescape
 
 
 APP_NAME = "Ελληνική Σύγκριση Τιμών"
-VERSION = "0.56"
+VERSION = "0.57"
 BESTPRICE_MCP = "https://mcp.bestprice.gr/mcp"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -2918,6 +2918,13 @@ _STATION_FUELS = [("u95", "Αμόλυβδη 95"), ("u98", "Αμόλυβδη 98")
                   ("dp", "Diesel Premium"), ("dh", "Πετρέλαιο Θέρμανσης"),
                   ("lpg", "Υγραέριο (Autogas)"), ("cng", "CNG")]
 
+# Λογικό εύρος τιμής ανά καύσιμο (€/λίτρο). Το upstream dataset έχει λάθος
+# καταχωρήσεις (π.χ. τιμή βενζίνης στη στήλη θέρμανσης, ή σχεδόν μηδενικά) — κόβουμε
+# τις παράλογες τιμές ώστε να μη φαίνονται π.χ. 0,789€ ή 2,268€ για θέρμανση.
+_FUEL_SANE = {"u95": (1.3, 2.9), "u98": (1.4, 3.3), "u100": (1.4, 3.3),
+              "d": (1.1, 2.7), "dp": (1.2, 3.0), "dh": (0.9, 1.8),
+              "lpg": (0.5, 1.9), "cng": (0.5, 3.3)}
+
 
 def _fuel_stations_all():
     now = time.time()
@@ -2967,6 +2974,9 @@ def fuel_stations(pref=None, q=None, limit=500):
             # θέρμανσης (dh) και ως «u95» (fallback). Αγνόησε το ψευδές u95 όταν == dh.
             if "u95" in prices and "dh" in prices and abs(prices["u95"] - prices["dh"]) < 1e-6:
                 del prices["u95"]
+            # Κόψε παράλογες τιμές (λάθη dataset) εκτός λογικού εύρους ανά καύσιμο.
+            prices = {k: v for k, v in prices.items()
+                      if _FUEL_SANE.get(k, (0, 99))[0] <= v <= _FUEL_SANE.get(k, (0, 99))[1]}
             out.append({"name": s.get("n") or s.get("b") or "—",
                         "brand": s.get("b") or "", "area": s.get("mun") or "",
                         "address": s.get("a") or "", "prices": prices,
