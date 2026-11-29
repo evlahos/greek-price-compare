@@ -26,7 +26,7 @@ from html import unescape
 
 
 APP_NAME = "Ελληνική Σύγκριση Τιμών"
-VERSION = "0.55"
+VERSION = "0.56"
 BESTPRICE_MCP = "https://mcp.bestprice.gr/mcp"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -1542,16 +1542,11 @@ _REV_SRC_RE = re.compile(r"<source[^>]*>(.*?)</source>", re.S)
 _REV_DATE_RE = re.compile(r"<pubDate>(.*?)</pubDate>", re.S)
 
 
-def _reviews_articles(query, limit=20):
-    """Κριτικές/δοκιμές (άρθρα) από πολλά περιοδικά & sites (Google News RSS)."""
-    q = (query or "").strip()
-    if not q:
-        return [], "Δώσε προϊόν ή μοντέλο"
-    url = _REVIEWS_RSS.format(q=urllib.parse.quote(q + " review κριτική δοκιμή"))
-    try:
-        xml = http_get(url, timeout=20, encoding="utf-8")
-    except Exception as exc:
-        return [], f"Κριτικές: {str(exc)[:80]}"
+def _news_search(full_query, limit=20, kind="article"):
+    """Γενική αναζήτηση ειδήσεων/άρθρων μέσω Google News RSS → λίστα από
+    {title, url, source, date}. Χρησιμοποιείται για κριτικές ΚΑΙ για τιμές."""
+    url = _REVIEWS_RSS.format(q=urllib.parse.quote(full_query))
+    xml = http_get(url, timeout=20, encoding="utf-8")
     rows = []
     for m in _REV_ITEM_RE.finditer(xml):
         b = m.group(1)
@@ -1567,9 +1562,36 @@ def _reviews_articles(query, limit=20):
         date = dm.group(1)[5:16].strip() if dm else ""   # «16 Nov 2026»
         if title and lm.group(1).strip():
             rows.append({"title": title, "url": lm.group(1).strip(),
-                         "source": src, "date": date, "kind": "article"})
+                         "source": src, "date": date, "kind": kind})
         if len(rows) >= limit:
             break
+    return rows
+
+
+def car_prices(query, limit=20):
+    """Τιμές ΝΕΩΝ αυτοκινήτων για ένα μοντέλο, από ελληνικά αυτοκινητικά sites
+    (Autotriti, Car&Driver, gocar, Drive κ.ά.) μέσω Google News RSS."""
+    q = (query or "").strip()
+    if not q:
+        return [], "Δώσε μάρκα ή μοντέλο (π.χ. Qashqai)"
+    try:
+        rows = _news_search(q + " τιμή τιμές Ελλάδα", limit, kind="price")
+    except Exception as exc:
+        return [], f"Τιμές: {str(exc)[:80]}"
+    if rows:
+        return rows, f"{len(rows)} αποτελέσματα για «{q}»"
+    return [], "δεν βρέθηκαν τιμές"
+
+
+def _reviews_articles(query, limit=20):
+    """Κριτικές/δοκιμές (άρθρα) από πολλά περιοδικά & sites (Google News RSS)."""
+    q = (query or "").strip()
+    if not q:
+        return [], "Δώσε προϊόν ή μοντέλο"
+    try:
+        rows = _news_search(q + " review κριτική δοκιμή", limit, kind="article")
+    except Exception as exc:
+        return [], f"Κριτικές: {str(exc)[:80]}"
     if rows:
         return rows, f"{len(rows)} κριτικές"
     return [], "δεν βρέθηκαν κριτικές"

@@ -548,7 +548,8 @@ const T={
     rev_title:'⭐ Κριτικές & δοκιμές',rev_loading:'Αναζήτηση κριτικών…',rev_none:'Δεν βρέθηκαν κριτικές. Δοκίμασε άλλον όρο.',
     rev_tab_articles:'📰 Άρθρα',rev_tab_video:'📺 Video',rev_btn:'Κριτικές',
     notif_title:'Πτώση τιμής στη watchlist!',notif_target:'στόχος',
-    car_filter_ph:'Φίλτρο μάρκας/μοντέλου…',car_offers_title:'🚗 Τρέχουσες προσφορές νέων αυτοκινήτων',
+    car_filter_ph:'Μάρκα/μοντέλο για τιμές (π.χ. Qashqai)…',car_offers_title:'🚗 Τρέχουσες προσφορές νέων αυτοκινήτων',
+    car_prices_title:'💶 Τιμές μοντέλου',car_prices_loading:'Αναζήτηση τιμών…',car_prices_none:'Δεν βρέθηκαν τιμές. Δοκίμασε άλλο μοντέλο.',
     car_links_title:'🔗 Μάρκες & πηγές προσφορών',car_loading:'Φόρτωση προσφορών αυτοκινήτου…',
     car_none:'Δεν βρέθηκαν προσφορές αυτή τη στιγμή.',car_src:'Πηγή: gocar.gr',car_allbrands:'Όλες',
     deals_filter_ph:'Οι προσφορές ανανεώνονται αυτόματα',
@@ -579,7 +580,7 @@ const T={
     cart_csv:'Εξαγωγή CSV',cart_clear:'Καθάρισμα',cart_empty:'Άδειο καλάθι',csv_file:'kalathi.csv',best:'ΚΑΛΥΤΕΡΗ',
     lowest:'💶 ΧΑΜΗΛΟΤΕΡΗ',lowest_t:'Χαμηλότερη τιμή στα τρέχοντα αποτελέσματα',save_word:'κερδίζεις',unit_pc:'τεμ',theme_t:'Εναλλαγή θέματος (φωτεινό/σκοτεινό)',
     pick_source:'Διάλεξε τουλάχιστον μία πηγή',searching:'⏳ Αναζήτηση…',via_browser:' (μέσω browser, ίσως αργήσει)',
-    stop_btn:'⏹ Διακοπή',refresh_btn:'↻ Ανανέωση',stopped:' · διακόπηκε',
+    stop_btn:'⏹ Διακοπή',refresh_btn:'↻ Ανανέωση',refreshed:'Ανανεώθηκε',stopped:' · διακόπηκε',
     exact_note:'  · ακριβές όνομα',error:'Σφάλμα: ',
     no_products:'Δεν βρέθηκαν προϊόντα.',try_other:'Δοκίμασε άλλη διατύπωση ή πηγή.',
     markets:'μάρκετ',stores_short:'καταστ.',no_photo:'χωρίς φωτο',add_compare_t:'Προσθήκη στη σύγκριση',from:'από',
@@ -640,7 +641,8 @@ const T={
     rev_title:'⭐ Reviews & tests',rev_loading:'Searching reviews…',rev_none:'No reviews found. Try another term.',
     rev_tab_articles:'📰 Articles',rev_tab_video:'📺 Video',rev_btn:'Reviews',
     notif_title:'Price drop in your watchlist!',notif_target:'target',
-    car_filter_ph:'Filter by brand/model…',car_offers_title:'🚗 Current new-car offers',
+    car_filter_ph:'Brand/model for prices (e.g. Qashqai)…',car_offers_title:'🚗 Current new-car offers',
+    car_prices_title:'💶 Model prices',car_prices_loading:'Searching prices…',car_prices_none:'No prices found. Try another model.',
     car_links_title:'🔗 Brands & offer sources',car_loading:'Loading car offers…',
     car_none:'No offers found right now.',car_src:'Source: gocar.gr',car_allbrands:'All',
     deals_filter_ph:'Deals refresh automatically',
@@ -671,7 +673,7 @@ const T={
     cart_csv:'Export CSV',cart_clear:'Clear',cart_empty:'Empty cart',csv_file:'cart.csv',best:'BEST',
     lowest:'💶 LOWEST',lowest_t:'Lowest price in the current results',save_word:'you save',unit_pc:'pc',theme_t:'Toggle theme (light/dark)',
     pick_source:'Pick at least one source',searching:'⏳ Searching…',via_browser:' (via browser, may be slow)',
-    stop_btn:'⏹ Stop',refresh_btn:'↻ Refresh',stopped:' · stopped',
+    stop_btn:'⏹ Stop',refresh_btn:'↻ Refresh',refreshed:'Refreshed',stopped:' · stopped',
     exact_note:'  · exact name',error:'Error: ',
     no_products:'No products found.',try_other:'Try different wording or another source.',
     markets:'markets',stores_short:'stores',no_photo:'no photo',add_compare_t:'Add to compare',from:'from',
@@ -943,32 +945,34 @@ async function doSearch(exact){
 function runSearch(exact){
   if(mode==='fuel'){ loadFuel(); return; }
   if(mode==='deals'){ loadDeals(); return; }
-  if(mode==='car'){ renderCarCards(); return; }
+  if(mode==='car'){ doCarPrices($('#q').value); return; }
   if(mode==='reviews'){ doReviews($('#q').value); return; }
   if(window.EventSource) doSearchStream(exact); else doSearch(exact);
 }
 $('#go').onclick=()=>runSearch(false);
 $('#gox').onclick=()=>runSearch(true);
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch(false)});
-$('#q').addEventListener('input',()=>{if(mode==='fuel'){if(fuelView==='stations')renderStationsList();else renderAverages();}else if(mode==='car'){renderCarCards();}});
-$('#clear').onclick=()=>{$('#q').value='';$('#q').focus();if(mode==='fuel')renderFuel();else if(mode==='car')renderCarCards()};
+$('#q').addEventListener('input',()=>{if(mode==='fuel'){if(fuelView==='stations')renderStationsList();else renderAverages();}});
+$('#clear').onclick=()=>{$('#q').value='';$('#q').focus();if(mode==='fuel')renderFuel();else if(mode==='car')doCarPrices('')};
 
 function skelCards(n){return Array(Math.max(0,n|0)).fill('<div class="sk"></div>').join('')}
 function skeletons(){const g=$('#grid');g.classList.remove('fuelmode');g.innerHTML=skelCards(8)}
 function pendingCount(){return Object.values(srcStat).filter(s=>s.state==='load').length}
 
 /* κουμπί Διακοπή / Ανανέωση */
+let _wasRefresh=false;
 function updateStopBtn(state){
   const b=$('#stopBtn'); if(!b)return;
   if(state==='streaming'){b.style.display='';b.textContent=t('stop_btn');b.dataset.mode='stop';}
-  else if(state==='done'){b.style.display='';b.textContent=t('refresh_btn');b.dataset.mode='refresh';}
+  else if(state==='done'){b.style.display='';b.textContent=t('refresh_btn');b.dataset.mode='refresh';
+    if(_wasRefresh){_wasRefresh=false;toast(t('refreshed')+' · '+allProducts.length,'↻');}}
   else{b.style.display='none';b.dataset.mode='';}
 }
 function stopStream(){ if(curStop)curStop(); }
 $('#stopBtn').onclick=()=>{
   const m=$('#stopBtn').dataset.mode;
   if(m==='stop')stopStream();
-  else if(m==='refresh'){ if(lastQuery)$('#q').value=lastQuery; runSearch(lastExact); }
+  else if(m==='refresh'){ _wasRefresh=true; if(lastQuery)$('#q').value=lastQuery; runSearch(lastExact); }
 };
 
 /* ---------- ⛽ Καύσιμα ---------- */
@@ -1214,6 +1218,7 @@ function renderDealCards(list){
 /* ---------- 🚗 Αυτοκίνητο ---------- */
 let carBrand='', carSrc='gocar', carCache={}, carMeta={links:[],sources:[]};
 const CAR_BRANDS=['Nissan','MG','Chery','Peugeot','Toyota','Hyundai','Kia','Citroen'];
+let carPQ='', carPrices=null;   // αναζήτηση τιμών μοντέλου
 async function loadCar(){
   const g=$('#grid'); g.classList.remove('fuelmode'); g.classList.add('dealsmode');
   renderCar();
@@ -1232,13 +1237,34 @@ async function loadCarSource(src){
   if(src!==carSrc) return;
   renderCar();
 }
+async function doCarPrices(q){
+  q=(q||'').trim();
+  if(!q){ carPQ=''; carPrices=null; renderCar(); return; }
+  carPQ=q; carPrices=null; renderCar();            // skeleton στο τμήμα τιμών
+  busy(true,t('car_prices_loading'));
+  let d; try{ d=await api('/api/car_prices?q='+encodeURIComponent(q)); }
+  catch(e){ d={results:[]}; }
+  busy(false,''); $('#statusTxt').textContent='';
+  if(q!==carPQ) return;
+  carPrices=(d&&d.results)||[];
+  renderCar();
+}
 function renderCar(){
   const g=$('#grid'); g.classList.add('dealsmode');
   const links=(carMeta.links||[]).map(l=>`<a class="dlink" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('');
   const srcs=(carMeta.sources&&carMeta.sources.length)?carMeta.sources:[{key:'gocar',name:'gocar.gr'},{key:'autotriti',name:'autotriti.gr'}];
   const srcTabs=srcs.map(s=>`<button class="dtab${carSrc===s.key?' on':''}" data-s="${esc(s.key)}">${esc(s.name)}</button>`).join('');
   const chips=['', ...CAR_BRANDS].map(b=>`<button class="dtab${carBrand===b?' on':''}" data-b="${esc(b)}">${b?esc(b):esc(t('car_allbrands'))}</button>`).join('');
+  let priceSec='';
+  if(carPQ){
+    let inner;
+    if(carPrices===null) inner=skelCards(4);
+    else if(!carPrices.length) inner=`<div class="empty"><div class="big">💶</div>${esc(t('car_prices_none'))}</div>`;
+    else inner='<div class="rev-list">'+carPrices.map(r=>`<a class="rev-item" href="${esc(r.url)}" target="_blank" rel="noopener"><div class="rev-ttl">${esc(r.title||'')}</div><div class="rev-meta">${esc(r.source||'')}${r.date?' · '+esc(r.date):''}</div></a>`).join('')+'</div>';
+    priceSec=`<div class="dsec-title">${esc(t('car_prices_title'))} — ${esc(carPQ)}</div>${inner}`;
+  }
   g.innerHTML=`<div class="deals-wrap">
+    ${priceSec}
     <div class="dsec-title">${esc(t('car_offers_title'))}</div>
     <div class="dtabs">${srcTabs}</div>
     <div class="dtabs">${chips}</div>
@@ -1254,9 +1280,7 @@ function renderCarCards(){
   if(!carCache[carSrc]){ box.innerHTML=skelCards(6); return; }
   let list=(carCache[carSrc]||[]).slice();
   const brand=(carBrand||'').toLowerCase();
-  const q=(typeof norm==='function'?norm($('#q').value||''):($('#q').value||'').toLowerCase().trim());
   if(brand) list=list.filter(o=>(o.title||'').toLowerCase().includes(brand));
-  if(q) list=list.filter(o=>(typeof norm==='function'?norm(o.title||''):(o.title||'').toLowerCase()).includes(q));
   if(!list.length){ box.innerHTML=`<div class="empty"><div class="big">🚗</div>${esc(t('car_none'))}</div>`; return; }
   box.innerHTML=list.map(o=>{
     const img=o.image?`background-image:url('${esc(o.image)}')`:'';
@@ -1314,8 +1338,11 @@ function renderReviews(list){
   }
 }
 
+let _filtersShown=false;
 function renderProducts(){
   const g=$('#grid'); g.classList.remove('fuelmode'); g.classList.remove('dealsmode');
+  // Εμφάνισε τον πίνακα φίλτρων (με το εύρος τιμών) την πρώτη φορά που έρχονται αποτελέσματα
+  if(allProducts.length && !_filtersShown){ _filtersShown=true; $('#filters').classList.add('show'); }
   if(!products.length){
     g.innerHTML=streaming?skelCards(6):`<div class="empty"><div class="big">🔍</div>${esc(t('no_products'))}<br>${esc(t('try_other'))}</div>`;
     return;

@@ -178,6 +178,17 @@ def api_car_offers():
                     "sources": core.car_sources(), "src": src, "diagnostic": diag})
 
 
+@app.get("/api/car_prices")
+def api_car_prices():
+    """Τιμές νέων αυτοκινήτων ανά μοντέλο (ελληνικά sites μέσω Google News)."""
+    q = (request.args.get("q") or "").strip()
+    try:
+        rows, diag = core.car_prices(q)
+    except Exception as exc:
+        return jsonify({"results": [], "diagnostic": str(exc), "q": q})
+    return jsonify({"results": rows, "diagnostic": diag, "q": q})
+
+
 @app.get("/api/reviews")
 def api_reviews():
     """Κριτικές/δοκιμές (άρθρα ή video) από πολλά περιοδικά, sites & YouTube."""
